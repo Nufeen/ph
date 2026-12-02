@@ -20,6 +20,8 @@ interface SettingContextType {
     objects: {
       planets: Record<string | number, boolean>
       transitPlanets?: Record<string | number, boolean>
+      asteroids?: Record<string | number, boolean>
+      transitAsteroids?: Record<string | number, boolean>
     }
     chartType: string
     interface: {
@@ -64,13 +66,18 @@ export default function Aspects({
   const transitVisible = (planet: {label: string | number}) =>
     (
       settings?.objects?.transitPlanets ?? settings?.objects?.planets
-    )[planet?.label]
+    )[planet?.label] ||
+    (
+      settings?.objects?.transitAsteroids ??
+      settings?.objects?.asteroids
+    )?.[planet?.label]
+
+  const natalVisible = (planet: {label: string | number}) =>
+    settings?.objects?.planets[planet?.label] ||
+    settings?.objects?.asteroids?.[planet?.label]
 
   const [natal, transit, progressed] = [
-    horoscope.CelestialBodies.all.filter(
-      (planet: {label: string | number}) =>
-        settings?.objects?.planets[planet?.label]
-    ),
+    horoscope.CelestialBodies.all.filter(natalVisible),
     transitHoroscope.CelestialBodies.all.filter(transitVisible),
     progressedHoroscope.CelestialBodies.all.filter(transitVisible)
   ].map(x =>

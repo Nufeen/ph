@@ -291,8 +291,9 @@ describe('Settings panel', () => {
       renderSettings('natal')
       const moonRow = screen.getByText(/☽/).closest('tr')!
       expect(within(moonRow).getAllByRole('checkbox')).toHaveLength(2)
-      expect(screen.getByText('Natal')).toBeTruthy()
-      expect(screen.getByText('Transit')).toBeTruthy()
+      // planets and asteroids tables both have natal/transit headers
+      expect(screen.getAllByText('Natal').length).toBeGreaterThan(0)
+      expect(screen.getAllByText('Transit').length).toBeGreaterThan(0)
     })
 
     test('transit checkbox defaults to the natal visibility', () => {
@@ -338,6 +339,18 @@ describe('Settings panel', () => {
       const stored = JSON.parse(store.get('settings') as string)
       expect(stored.objects.planets.Sun).toBe(false)
       expect(stored.objects.transitPlanets.Sun).toBe(true)
+    })
+  })
+
+  describe('asteroid visibility', () => {
+    test('hides the asteroids block in graphic mode', () => {
+      renderSettings('graphic')
+      expect(screen.queryByText(/Chiron/)).toBeNull()
+    })
+
+    test('hides the asteroids block in barbo mode', () => {
+      renderSettings('barbo')
+      expect(screen.queryByText(/Chiron/)).toBeNull()
     })
   })
 })

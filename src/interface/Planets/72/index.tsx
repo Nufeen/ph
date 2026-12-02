@@ -5,6 +5,7 @@ import {SettingContext, SettingContextType} from '../../../SettingContext.js'
 import s from './index.module.css'
 
 import planets from '../../../assets/planets.json'
+import asteroids from '../../../assets/asteroids.json'
 
 import dnames from '../../../assets/dnames.json'
 
@@ -38,6 +39,11 @@ const romanNumbers = [
   'XII'
 ]
 
+// asteroids have no entry in planets.json
+const glyph = (label: string) =>
+  planets[label as keyof typeof planets] ??
+  asteroids[label as keyof typeof asteroids]
+
 export default function DTable() {
   const {horoscope} = useContext(CelestialContext) as CelestialContextType
 
@@ -48,7 +54,9 @@ export default function DTable() {
       <tbody>
         {Object.values(horoscope.CelestialBodies)
           .filter(
-            (body: any) => settings.objects.planets[body.label]
+            (body: any) =>
+              settings.objects.planets[body.label] ||
+              settings.objects.asteroids?.[body.label]
           )
           .map((body: any, i) => (
             <tr key={i}>
@@ -56,7 +64,7 @@ export default function DTable() {
                 <Name body={body} show="a" />
               </td>
 
-              <td className={s.label}>{planets[body.label]}</td>
+              <td className={s.label}>{glyph(body.label)}</td>
               <td className={s.retro}>{body.isRetrograde && 'R'}</td>
 
               <td className={s.aname}>

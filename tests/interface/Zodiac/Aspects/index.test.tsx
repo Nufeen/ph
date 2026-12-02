@@ -13,9 +13,9 @@ const makeBodies = (positions: Record<string, number>) =>
   }))
 
 const celestial = {
-  horoscope: {CelestialBodies: {all: makeBodies({Sun: 0, Moon: 100})}},
+  horoscope: {CelestialBodies: {all: makeBodies({Sun: 0, Moon: 100, Chiron: 90})}},
   transitHoroscope: {
-    CelestialBodies: {all: makeBodies({Mars: 90, Jupiter: 0.5})}
+    CelestialBodies: {all: makeBodies({Mars: 90, Jupiter: 0.5, Chiron: 60})}
   },
   progressedHoroscope: {CelestialBodies: {all: []}}
 }
@@ -55,5 +55,41 @@ describe('Zodiac Aspects', () => {
     })
     expect(container.querySelectorAll('line[data-d="90"]')).toHaveLength(0)
     expect(container.querySelectorAll('line')).toHaveLength(0)
+  })
+
+  test('includes natal Chiron aspects when the asteroid is enabled', () => {
+    const {container} = renderAspects({
+      planets: {Sun: true, Moon: true},
+      asteroids: {Chiron: true},
+      transitPlanets: {Jupiter: true}
+    })
+    // natal Chiron 90° vs transit Jupiter 0.5° -> 89.5 ≈ 89
+    expect(container.querySelectorAll('line[data-d="89"]')).toHaveLength(1)
+  })
+
+  test('hides natal Chiron aspects when the asteroid is disabled', () => {
+    const {container} = renderAspects({
+      planets: {Sun: true, Moon: true},
+      asteroids: {Chiron: false},
+      transitPlanets: {Jupiter: true}
+    })
+    expect(container.querySelectorAll('line[data-d="89"]')).toHaveLength(0)
+  })
+
+  test('includes transit Chiron aspects when the asteroid is enabled', () => {
+    const {container} = renderAspects({
+      planets: {Sun: true, Moon: true},
+      transitAsteroids: {Chiron: true}
+    })
+    // transit Chiron 60° from natal Sun
+    expect(container.querySelectorAll('line[data-d="60"]')).toHaveLength(1)
+  })
+
+  test('hides transit Chiron aspects when the asteroid is disabled', () => {
+    const {container} = renderAspects({
+      planets: {Sun: true, Moon: true},
+      transitAsteroids: {Chiron: false}
+    })
+    expect(container.querySelectorAll('line[data-d="60"]')).toHaveLength(0)
   })
 })

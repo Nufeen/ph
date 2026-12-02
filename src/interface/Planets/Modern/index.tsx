@@ -11,6 +11,7 @@ import {
 import s from './index.module.css'
 
 import planets from '../../../assets/planets.json'
+import asteroids from '../../../assets/asteroids.json'
 
 import details from './details.json'
 
@@ -50,6 +51,11 @@ const fictivePointsIcons = {
   southnode: '☋'
 }
 
+// asteroids have no entry in planets.json
+const glyph = (label: string) =>
+  planets[label as keyof typeof planets] ??
+  asteroids[label as keyof typeof asteroids]
+
 export default function ModernPlanetsTable() {
   const {horoscope, transitHoroscope, stars, fictivePointsStars} =
     useContext(CelestialContext) as CelestialContextType
@@ -78,7 +84,9 @@ export default function ModernPlanetsTable() {
       <tbody>
         {Object.values(horoscope.CelestialBodies)
           .filter(
-            (body: any) => settings.objects.planets[body.label]
+            (body: any) =>
+              settings.objects.planets[body.label] ||
+              settings.objects.asteroids?.[body.label]
           )
           .map((body: any, i) => (
             <tr key={i}>
@@ -103,7 +111,7 @@ export default function ModernPlanetsTable() {
                 </td>
               )}
 
-              <td className={s.label}>{planets[body.label]}</td>
+              <td className={s.label}>{glyph(body.label)}</td>
               <td className={s.retro}>{body.isRetrograde && 'R'}</td>
 
               <td className={s.degrees}>
@@ -116,7 +124,7 @@ export default function ModernPlanetsTable() {
                 ?.table && (
                 <td className={s.star}>
                   <pre>
-                    {stars[body.label]
+                    {(stars[body.label] || [])
                       .sort((a, b) => (a.size > b.size ? 1 : -1))
                       .filter((x, i) => i < 1)
                       .map(x => (

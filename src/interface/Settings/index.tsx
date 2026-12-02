@@ -15,6 +15,7 @@ import {
 import s from './index.module.css'
 
 import planets from '../../assets/planets.json'
+import asteroids from '../../assets/asteroids.json'
 import {upperPlanets, MIN_BARBO_YEAR, MAX_BARBO_YEAR} from '../Barbo'
 import {
   clampStartYear,
@@ -181,6 +182,39 @@ const PlanetCheckboxTable = () => {
           [planet]: !(
             settings.objects.transitPlanets?.[planet] ??
             settings.objects.planets[planet]
+          )
+        }
+      }
+    }
+    setSettings(s)
+    LS.setItem('settings', JSON.stringify(s))
+  }
+
+  function handleAsteroidVisibility(asteroid: string) {
+    const s = {
+      ...settings,
+      objects: {
+        ...settings.objects,
+        asteroids: {
+          ...(settings.objects.asteroids || {}),
+          [asteroid]: !settings.objects.asteroids?.[asteroid]
+        }
+      }
+    }
+    setSettings(s)
+    LS.setItem('settings', JSON.stringify(s))
+  }
+
+  function handleTransitAsteroidVisibility(asteroid: string) {
+    const s = {
+      ...settings,
+      objects: {
+        ...settings.objects,
+        transitAsteroids: {
+          ...(settings.objects.transitAsteroids || {}),
+          [asteroid]: !(
+            settings.objects.transitAsteroids?.[asteroid] ??
+            settings.objects.asteroids?.[asteroid]
           )
         }
       }
@@ -383,6 +417,49 @@ const PlanetCheckboxTable = () => {
           ))}
         </tbody>
       </table>
+
+      {!(isGraphic || isBarbo) && (
+        <table className={s.asteroids}>
+          <thead className={s.thead}>
+            <tr>
+              <th>Asteroids</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Object.keys(asteroids).map(asteroid => (
+              <tr key={asteroid}>
+                <td>{asteroids[asteroid]}</td>
+                <td>
+                  <input
+                    type="checkbox"
+                    checked={
+                      !!settings.objects.asteroids?.[asteroid]
+                    }
+                    onChange={() =>
+                      handleAsteroidVisibility(asteroid)
+                    }
+                  />
+                </td>
+                <td>
+                  <input
+                    type="checkbox"
+                    checked={
+                      !!(
+                        settings.objects.transitAsteroids?.[
+                          asteroid
+                        ] ?? settings.objects.asteroids?.[asteroid]
+                      )
+                    }
+                    onChange={() =>
+                      handleTransitAsteroidVisibility(asteroid)
+                    }
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
 
       {!isBarbo && (
         <table className={s.fictive}>

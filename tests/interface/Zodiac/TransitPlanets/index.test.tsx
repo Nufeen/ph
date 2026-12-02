@@ -6,6 +6,8 @@ import TransitPlanets from '../../../../src/interface/Zodiac/TransitPlanets/inde
 import {CelestialContext} from '../../../../src/CelestialContext'
 import {SettingContext} from '../../../../src/SettingContext'
 
+const CHIRON = String.fromCodePoint(0x26b7)
+
 const celestial = {
   progressedHoroscope: {},
   transitHoroscope: {
@@ -18,6 +20,11 @@ const celestial = {
         {
           label: 'Moon',
           ChartPosition: {Ecliptic: {DecimalDegrees: 100, ArcDegreesFormatted30: '100°'}}
+        },
+        {
+          label: 'Chiron',
+          isRetrograde: true,
+          ChartPosition: {Ecliptic: {DecimalDegrees: 40, ArcDegreesFormatted30: '40°'}}
         }
       ]
     }
@@ -58,5 +65,37 @@ describe('TransitPlanets', () => {
     expect(container.querySelectorAll('circle')).toHaveLength(4)
     expect(screen.getByText(/☉/)).toBeTruthy()
     expect(screen.getByText(/☽/)).toBeTruthy()
+  })
+
+  test('renders Chiron when the transit asteroid is enabled', () => {
+    const {container} = renderTransitPlanets({
+      planets: {Sun: true, Moon: true},
+      transitPlanets: {Sun: true, Moon: true},
+      asteroids: {Chiron: false},
+      transitAsteroids: {Chiron: true}
+    })
+    // Sun + Moon + Chiron, two circles each
+    expect(container.querySelectorAll('circle')).toHaveLength(6)
+    // glyph from asteroids.json + retrograde marker
+    expect(screen.getByText(CHIRON).querySelector('tspan')).toBeTruthy()
+  })
+
+  test('hides Chiron when the transit asteroid is disabled', () => {
+    const {container} = renderTransitPlanets({
+      planets: {Sun: true, Moon: true},
+      transitPlanets: {Sun: true, Moon: true},
+      asteroids: {Chiron: true},
+      transitAsteroids: {Chiron: false}
+    })
+    expect(container.querySelectorAll('circle')).toHaveLength(4)
+    expect(screen.queryByText(new RegExp(CHIRON))).toBeNull()
+  })
+
+  test('hides Chiron for settings without asteroid sections', () => {
+    const {container} = renderTransitPlanets({
+      planets: {Sun: true, Moon: true}
+    })
+    expect(container.querySelectorAll('circle')).toHaveLength(4)
+    expect(screen.queryByText(new RegExp(CHIRON))).toBeNull()
   })
 })

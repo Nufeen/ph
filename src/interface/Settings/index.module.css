@@ -5,10 +5,10 @@
   display: grid;
   grid-template-columns: 80px 1fr 1fr;
   grid-template-areas:
-    'planetes fictive thirty'
-    'planetes lots house'
-    'planetes other theme'
-    'planetes elements theme'
+    'planetes  fictive thirty'
+    'planetes  lots    house'
+    'planetes  other   theme'
+    'asteroids  elements theme'
     'orb orb orb';
   column-gap: 10px;
   font-size: 0.9em;
@@ -50,7 +50,12 @@
   grid-area: other;
 }
 
-.planetes {
+.asteroids {
+  grid-area: asteroids;
+}
+
+.planetes,
+.asteroids {
   font-weight: bold;
   font-family: monospace;
 }

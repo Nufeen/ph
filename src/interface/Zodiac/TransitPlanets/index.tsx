@@ -6,6 +6,7 @@ import {CelestialContext, CelestialContextType} from '../../../CelestialContext.
 import {SettingContext, SettingContextType} from '../../../SettingContext'
 
 import icons from '../../../assets/planets.json'
+import asteroids from '../../../assets/asteroids.json'
 
 const {sin, cos} = Math
 
@@ -30,7 +31,9 @@ export default function TransitPlanets({zero, x0, y0}) {
     .filter(
       planet =>
         (settings?.objects?.transitPlanets ??
-          settings?.objects?.planets)[planet?.label]
+          settings?.objects?.planets)[planet?.label] ||
+        (settings?.objects?.transitAsteroids ??
+          settings?.objects?.asteroids)?.[planet?.label]
     )
     .map(planet => ({
       planet,
@@ -70,7 +73,7 @@ export default function TransitPlanets({zero, x0, y0}) {
           />
 
           <text className={s.text} x={x} y={y} fontWeight={400}>
-            {icons[planet.label]}
+            {icons[planet.label] ?? asteroids[planet.label]}
             {planet.isRetrograde && <tspan dy="2">R</tspan>}
           </text>
 

@@ -3,11 +3,17 @@ import {SettingContext, SettingContextType} from '../../../SettingContext.js'
 import {CelestialContext, CelestialContextType} from '../../../CelestialContext.js'
 
 import planets from '../../../assets/planets.json'
+import asteroids from '../../../assets/asteroids.json'
 import zodiac from '../../../assets/zodiac.json'
 
 import s from './index.module.css'
 
 const {abs, min} = Math
+
+// asteroids have no entry in planets.json
+const glyph = (label: string) =>
+  planets[label as keyof typeof planets] ??
+  asteroids[label as keyof typeof asteroids]
 
 interface AspectResult {
   a: number
@@ -39,13 +45,18 @@ export default function Aspects() {
   const transitVisible = (planet: {label: string}) =>
     (
       settings?.objects?.transitPlanets ?? settings?.objects?.planets
-    )[planet?.label]
+    )[planet?.label] ||
+    (
+      settings?.objects?.transitAsteroids ??
+      settings?.objects?.asteroids
+    )?.[planet?.label]
+
+  const natalVisible = (planet: {label: string}) =>
+    settings?.objects?.planets[planet?.label] ||
+    settings?.objects?.asteroids?.[planet?.label]
 
   const [natal, transit, progressed] = [
-    horoscope.CelestialBodies.all.filter(
-      (planet: {label: string}) =>
-        settings?.objects?.planets[planet?.label]
-    ),
+    horoscope.CelestialBodies.all.filter(natalVisible),
     transitHoroscope.CelestialBodies.all.filter(transitVisible),
     progressedHoroscope.CelestialBodies.all.filter(transitVisible)
   ].map(x =>
@@ -126,13 +137,13 @@ export default function Aspects() {
         {conjunctions.map((aspect, index) => (
           <ul key={index} className={s.list}>
             <li className={s.conjunction} data-exact={aspect.d <= 1}>
-              <span>{planets[aspect.label1]}</span>
+              <span>{glyph(aspect.label1)}</span>
               <span>
                 <AspectLink aspect={aspect} chartType={settings.chartType}>
                   {~~aspect.d0 || '☌'}
                 </AspectLink>
               </span>
-              <span>{planets[aspect.label2]}</span>
+              <span>{glyph(aspect.label2)}</span>
             </li>
           </ul>
         ))}
@@ -142,13 +153,13 @@ export default function Aspects() {
         {negative.map((aspect, index) => (
           <ul key={index} className={s.list}>
             <li className={s.neg} data-exact={aspect.d <= 1}>
-              <span>{planets[aspect.label1]}</span>
+              <span>{glyph(aspect.label1)}</span>
               <span>
                 <AspectLink aspect={aspect} chartType={settings.chartType}>
                   {~~aspect.d0}
                 </AspectLink>
               </span>
-              <span>{planets[aspect.label2]}</span>
+              <span>{glyph(aspect.label2)}</span>
             </li>
           </ul>
         ))}
@@ -158,13 +169,13 @@ export default function Aspects() {
         {positive.map((aspect, index) => (
           <ul key={index} className={s.list}>
             <li className={s.pos} data-exact={aspect.d <= 1}>
-              <span>{planets[aspect.label1]}</span>
+              <span>{glyph(aspect.label1)}</span>
               <span>
                 <AspectLink aspect={aspect} chartType={settings.chartType}>
                   {~~aspect.d0}
                 </AspectLink>
               </span>
-              <span>{planets[aspect.label2]}</span>
+              <span>{glyph(aspect.label2)}</span>
             </li>
           </ul>
         ))}
@@ -284,13 +295,13 @@ export function aspectSearchString(
 
   return [
     'natal',
-    planets[label1],
+    glyph(label1),
     `(${house1 ?? '?'} house)`,
     'in',
     zodiac[~~(a / 30) % 12],
     keyword,
     chartType,
-    planets[label2],
+    glyph(label2),
     `(${house2 ?? '?'} house)`,
     'in',
     zodiac[~~(b / 30) % 12],

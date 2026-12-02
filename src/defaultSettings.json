@@ -24,6 +24,12 @@
       "Neptune": true,
       "Uranus": true
     },
+    "asteroids": {
+      "Chiron": false
+    },
+    "transitAsteroids": {
+      "Chiron": false
+    },
     "celestialPoints": {
       "lilith": true,
       "northnode": true,

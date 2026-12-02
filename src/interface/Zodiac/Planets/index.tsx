@@ -5,6 +5,7 @@ import s from './index.module.css'
 import {Body, Ecliptic, GeoVector} from 'astronomy-engine'
 
 import planets from '../../../assets/planets.json'
+import asteroids from '../../../assets/asteroids.json'
 
 import {CelestialContext} from '../../../CelestialContext.js'
 import {SettingContext} from '../../../SettingContext.js'
@@ -15,7 +16,10 @@ interface CelestialContextType {
 
 interface SettingContextType {
   settings: {
-    objects: {planets: Record<string, boolean>}
+    objects: {
+      planets: Record<string, boolean>
+      asteroids?: Record<string, boolean>
+    }
     interface: {planetAngles: boolean}
   }
 }
@@ -35,20 +39,31 @@ export default function Planets({calendarDay, zero, x0, y0}) {
   const {settings} = settingsContext
 
   // Chart data preparation
-  const P = Object.entries(planets)
-    .filter(([key]) => settings.objects.planets[key])
-    .map(([key, value]: any) => ({
-      key,
-      value,
-      lng: pos(key, calendarDay),
-      angle: ((pos(key, calendarDay) + zero) * π) / 180,
-      x:
-        x0 +
-        80 * sin(((pos(key, calendarDay) + zero) * π) / 180) -
-        5,
-      y:
-        y0 + 5 + 85 * cos(((pos(key, calendarDay) + zero) * π) / 180)
-    }))
+  // asteroids (Chiron) have no astronomy-engine ephemeris:
+  // their positions come from the horoscope instead
+  const P = Object.entries({...planets, ...asteroids})
+    .filter(
+      ([key]) =>
+        settings.objects.planets[key] ||
+        settings.objects.asteroids?.[key]
+    )
+    .map(([key, value]: any) => {
+      const lng =
+        key in asteroids
+          ? horoscope?.CelestialBodies?.[
+              key.toLowerCase()
+            ]?.ChartPosition?.Ecliptic?.DecimalDegrees
+          : pos(key, calendarDay)
+
+      return {
+        key,
+        value,
+        lng,
+        angle: ((lng + zero) * π) / 180,
+        x: x0 + 80 * sin(((lng + zero) * π) / 180) - 5,
+        y: y0 + 5 + 85 * cos(((lng + zero) * π) / 180)
+      }
+    })
     .sort((a, b) => a.x - b.x)
 
   // kind of naive collision detection

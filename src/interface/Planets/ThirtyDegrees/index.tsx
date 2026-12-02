@@ -5,6 +5,7 @@ import {SettingContext, SettingContextType} from '../../../SettingContext.js'
 import s from './index.module.css'
 
 import planets from '../../../assets/planets.json'
+import asteroids from '../../../assets/asteroids.json'
 
 interface CelestialBody {
   label: string
@@ -14,6 +15,11 @@ interface CelestialBody {
     }
   }
 }
+
+// asteroids have no entry in planets.json
+const glyph = (label: string) =>
+  planets[label as keyof typeof planets] ??
+  asteroids[label as keyof typeof asteroids]
 
 export default function ThirtyDegrees() {
   const {horoscope, transitHoroscope} = useContext(CelestialContext) as CelestialContextType
@@ -38,7 +44,8 @@ export default function ThirtyDegrees() {
       {(Object.values(horoscope.CelestialBodies) as CelestialBody[])
         .filter(
           (body: CelestialBody) =>
-            settings.objects.planets[body.label]
+            settings.objects.planets[body.label] ||
+            settings.objects.asteroids?.[body.label]
         )
         .map((body: CelestialBody, i) => (
           <div
@@ -50,7 +57,7 @@ export default function ThirtyDegrees() {
               height: `calc(57px - ${i * 4}%)`
             }}
           >
-            <span>{planets[body.label]}</span>
+            <span>{glyph(body.label)}</span>
           </div>
         ))}
 
@@ -60,7 +67,9 @@ export default function ThirtyDegrees() {
             .filter(
               (body: CelestialBody) =>
                 (settings.objects.transitPlanets ??
-                  settings.objects.planets)[body.label]
+                  settings.objects.planets)[body.label] ||
+                (settings.objects.transitAsteroids ??
+                  settings.objects.asteroids)?.[body.label]
             )
             .map((body: CelestialBody, i) => (
               <div
@@ -72,7 +81,7 @@ export default function ThirtyDegrees() {
                   height: `calc(57px - ${i * 4}%)`
                 }}
               >
-                <span>{planets[body.label]}</span>
+                <span>{glyph(body.label)}</span>
               </div>
             ))}
         </div>

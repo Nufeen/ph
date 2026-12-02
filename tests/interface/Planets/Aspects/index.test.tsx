@@ -13,6 +13,8 @@ const makeBodies = (positions: Record<string, number>) =>
     House: {id: 1}
   }))
 
+const CHIRON = String.fromCodePoint(0x26b7)
+
 const cusps = Array.from({length: 12}, (_, i) => 10 + i * 30)
 
 const celestial = {
@@ -25,7 +27,7 @@ const celestial = {
     )
   },
   transitHoroscope: {
-    CelestialBodies: {all: makeBodies({Mars: 90, Jupiter: 0.5})}
+    CelestialBodies: {all: makeBodies({Mars: 90, Jupiter: 0.5, Chiron: 60})}
   },
   progressedHoroscope: {CelestialBodies: {all: []}}
 }
@@ -102,6 +104,42 @@ describe('Planets Aspects', () => {
       'https://www.google.com/search?q=' +
         encodeURIComponent(
           'natal ☉ (12 house) in ♈︎︎ conjunction transit ♃ (12 house) in ♈︎︎ possible meanings'
+        )
+    )
+  })
+
+  test('lists transit Chiron aspects when the asteroid is enabled', () => {
+    renderAspects({
+      planets: {Sun: true, Moon: true},
+      transitAsteroids: {Chiron: true}
+    })
+
+    // natal Sun 0° vs transit Chiron 60° -> sextile-like 60 row
+    const row = screen.getByText('60').closest('li')!
+    expect(within(row).getByText(CHIRON)).toBeTruthy()
+  })
+
+  test('hides transit Chiron aspects when the asteroid is disabled', () => {
+    renderAspects({
+      planets: {Sun: true, Moon: true},
+      transitAsteroids: {Chiron: false}
+    })
+
+    expect(screen.queryByText('60')).toBeNull()
+  })
+
+  test('chiron aspect link includes the chiron glyph in the search string', () => {
+    renderAspects({
+      planets: {Sun: true, Moon: true},
+      transitAsteroids: {Chiron: true}
+    })
+
+    // natal Sun (0°, house 12) vs transit Chiron (60°, house 2)
+    const link = screen.getByText('60').closest('a')!
+    expect(link.getAttribute('href')).toBe(
+      'https://www.google.com/search?q=' +
+        encodeURIComponent(
+          `natal ☉ (12 house) in ♈︎︎ 60 transit ${CHIRON} (2 house) in ♊︎︎ possible meanings`
         )
     )
   })

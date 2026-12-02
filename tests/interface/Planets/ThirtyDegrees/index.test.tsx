@@ -14,12 +14,14 @@ const makeBodies = (positions: Record<string, number>) =>
     ])
   )
 
+const CHIRON = String.fromCodePoint(0x26b7)
+
 const celestial = {
   horoscope: {
-    CelestialBodies: makeBodies({Sun: 0, Moon: 100})
+    CelestialBodies: makeBodies({Sun: 0, Moon: 100, Chiron: 90})
   },
   transitHoroscope: {
-    CelestialBodies: makeBodies({Mars: 90, Jupiter: 0.5})
+    CelestialBodies: makeBodies({Mars: 90, Jupiter: 0.5, Chiron: 40})
   },
   progressedHoroscope: {CelestialBodies: {}}
 }
@@ -61,5 +63,30 @@ describe('ThirtyDegrees', () => {
     // natal rows are unaffected
     expect(screen.getAllByText(/☉/)).toHaveLength(1)
     expect(screen.getAllByText(/☽/)).toHaveLength(1)
+  })
+
+  test('renders natal Chiron when the asteroid is enabled', () => {
+    renderThirtyDegrees({
+      planets: {Sun: true, Moon: true},
+      asteroids: {Chiron: true},
+      transitAsteroids: {Chiron: false}
+    })
+    expect(screen.getAllByText(CHIRON)).toHaveLength(1)
+  })
+
+  test('renders transit Chiron when the transit asteroid is enabled', () => {
+    renderThirtyDegrees({
+      planets: {Sun: true, Moon: true},
+      transitAsteroids: {Chiron: true}
+    })
+    // natal Chiron stays hidden, only the transit row shows
+    expect(screen.getAllByText(CHIRON)).toHaveLength(1)
+  })
+
+  test('hides Chiron without asteroid settings', () => {
+    renderThirtyDegrees({
+      planets: {Sun: true, Moon: true, Mars: true, Jupiter: true}
+    })
+    expect(screen.queryByText(CHIRON)).toBeNull()
   })
 })
