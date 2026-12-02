@@ -3,6 +3,7 @@ import {SettingContext, SettingContextType} from '../../../SettingContext.js'
 import {CelestialContext, CelestialContextType} from '../../../CelestialContext.js'
 
 import planets from '../../../assets/planets.json'
+import zodiac from '../../../assets/zodiac.json'
 
 import s from './index.module.css'
 
@@ -15,6 +16,8 @@ interface AspectResult {
   d0: number
   label1: string
   label2: string
+  house1?: number
+  house2?: number
 }
 
 export default function Aspects() {
@@ -23,6 +26,15 @@ export default function Aspects() {
     useContext(CelestialContext) as CelestialContextType
 
   const threshold = settings.interface.aspectOrb ?? 4
+
+  /**
+   * cusps of the natal houses: every body (natal, transit or progressed)
+   * gets placed into the natal house its degree falls into
+   */
+  const natalCusps: number[] | undefined = horoscope.Houses?.map(
+    (h: any) =>
+      h.ChartPosition.StartPosition.Ecliptic.DecimalDegrees
+  )
 
   const transitVisible = (planet: {label: string}) =>
     (
@@ -41,7 +53,17 @@ export default function Aspects() {
       (z: {
         label: string
         ChartPosition: {Ecliptic: {DecimalDegrees: number}}
-      }) => [z.label, z.ChartPosition.Ecliptic.DecimalDegrees]
+        House?: {id: number}
+      }) => {
+        const deg = z.ChartPosition.Ecliptic.DecimalDegrees
+        return [
+          z.label,
+          deg,
+          natalCusps?.length
+            ? houseAt(deg, natalCusps)
+            : z.House?.id
+        ]
+      }
     )
   )
 
@@ -59,7 +81,11 @@ export default function Aspects() {
 
   M.natal.forEach(a => {
     M[settings.chartType].forEach((b: any) => {
-      const aspect = aspectBetween(a as [string, number], b as [string, number], threshold)
+      const aspect = aspectBetween(
+        a as [string, number, number | undefined],
+        b as [string, number, number | undefined],
+        threshold
+      )
       if (aspect && !uniqueAspects.has(aspect.d0)) {
         uniqueAspects.add(aspect.d0)
 
@@ -77,7 +103,11 @@ export default function Aspects() {
 
   M.natal.forEach(a => {
     M[settings.chartType].forEach((b: any) => {
-      const aspect = conjunctionBetween(a as [string, number], b as [string, number], threshold)
+      const aspect = conjunctionBetween(
+        a as [string, number, number | undefined],
+        b as [string, number, number | undefined],
+        threshold
+      )
       if (aspect && !uniqueAspects.has(aspect.d0)) {
         uniqueAspects.add(aspect.d0)
         conjunctions.push(aspect)
@@ -93,36 +123,48 @@ export default function Aspects() {
   return (
     <div className={s.wrap} data-type={settings.chartType}>
       <div data-alot={conjunctions.length > 12}>
-        {conjunctions.map(({d, d0, label1, label2}, index) => (
+        {conjunctions.map((aspect, index) => (
           <ul key={index} className={s.list}>
-            <li className={s.conjunction} data-exact={d <= 1}>
-              <span>{planets[label1]}</span>
-              <span>{~~d0 || '☌'}</span>
-              <span>{planets[label2]}</span>
+            <li className={s.conjunction} data-exact={aspect.d <= 1}>
+              <span>{planets[aspect.label1]}</span>
+              <span>
+                <AspectLink aspect={aspect} chartType={settings.chartType}>
+                  {~~aspect.d0 || '☌'}
+                </AspectLink>
+              </span>
+              <span>{planets[aspect.label2]}</span>
             </li>
           </ul>
         ))}
       </div>
 
       <div data-alot={negative.length > 12}>
-        {negative.map(({d, d0, label1, label2}, index) => (
+        {negative.map((aspect, index) => (
           <ul key={index} className={s.list}>
-            <li className={s.neg} data-exact={d <= 1}>
-              <span>{planets[label1]}</span>
-              <span>{~~d0}</span>
-              <span>{planets[label2]}</span>
+            <li className={s.neg} data-exact={aspect.d <= 1}>
+              <span>{planets[aspect.label1]}</span>
+              <span>
+                <AspectLink aspect={aspect} chartType={settings.chartType}>
+                  {~~aspect.d0}
+                </AspectLink>
+              </span>
+              <span>{planets[aspect.label2]}</span>
             </li>
           </ul>
         ))}
       </div>
 
       <div className={s.positive} data-alot={positive.length > 12}>
-        {positive.map(({d, d0, label1, label2}, index) => (
+        {positive.map((aspect, index) => (
           <ul key={index} className={s.list}>
-            <li className={s.pos} data-exact={d <= 1}>
-              <span>{planets[label1]}</span>
-              <span>{~~d0}</span>
-              <span>{planets[label2]}</span>
+            <li className={s.pos} data-exact={aspect.d <= 1}>
+              <span>{planets[aspect.label1]}</span>
+              <span>
+                <AspectLink aspect={aspect} chartType={settings.chartType}>
+                  {~~aspect.d0}
+                </AspectLink>
+              </span>
+              <span>{planets[aspect.label2]}</span>
             </li>
           </ul>
         ))}
@@ -131,9 +173,31 @@ export default function Aspects() {
   )
 }
 
+function AspectLink({
+  aspect,
+  chartType,
+  children
+}: {
+  aspect: AspectResult
+  chartType: string
+  children: any
+}) {
+  return (
+    <a
+      href={`https://www.google.com/search?q=${encodeURIComponent(
+        aspectSearchString(aspect, chartType)
+      )}`}
+      target="_blank"
+      rel="noreferrer"
+    >
+      {children}
+    </a>
+  )
+}
+
 function aspectBetween(
-  [label1, a]: [string, number],
-  [label2, b]: [string, number],
+  [label1, a, house1]: [string, number, number | undefined],
+  [label2, b, house2]: [string, number, number | undefined],
   threshold: number
 ) {
   let d = angleDistance(a, b)
@@ -147,7 +211,9 @@ function aspectBetween(
       d: min(d % 30, 30 - (d % 30)),
       d0: d,
       label1,
-      label2
+      label2,
+      house1,
+      house2
     }
   }
 
@@ -155,8 +221,8 @@ function aspectBetween(
 }
 
 function conjunctionBetween(
-  [label1, a]: [string, number],
-  [label2, b]: [string, number],
+  [label1, a, house1]: [string, number, number | undefined],
+  [label2, b, house2]: [string, number, number | undefined],
   threshold: number
 ) {
   let d = angleDistance(a, b)
@@ -170,11 +236,66 @@ function conjunctionBetween(
       d: abs(d),
       d0: d,
       label1,
-      label2
+      label2,
+      house1,
+      house2
     }
   }
 
   return null
+}
+
+/**
+ * standard major aspects the orb could belong to
+ */
+const STANDARD_ASPECTS = [60, 90, 120, 180]
+
+function nearestStandardAspect(d: number) {
+  return STANDARD_ASPECTS.reduce((best, x) =>
+    abs(x - d) < abs(best - d) ? x : best
+  )
+}
+
+/**
+ * natal house a degree falls into:
+ * the last cusp <= deg wins, degrees before the ascendant wrap to house 12
+ */
+function houseAt(deg: number, cusps: number[]) {
+  let house = 12
+  cusps.forEach((cusp, i) => {
+    if (deg >= cusp) house = i + 1
+  })
+  return house
+}
+
+/**
+ * gathers a google-ready search query for an aspect, e.g.
+ * "natal ☉ (12 house) in ♓︎︎ 90 transit ☉ (7 house) in ♐︎︎ possible meanings"
+ * both houses are natal houses, the transit body gets the natal house
+ * it appears in. conjunctions (0) use the word instead of a number:
+ * "natal ☉ (12 house) in ♓︎︎ conjunction transit ☉ (12 house) in ♓︎︎ possible meanings"
+ */
+export function aspectSearchString(
+  {label1, house1, a, label2, house2, b, d0}: AspectResult,
+  chartType = 'transit'
+) {
+  const keyword =
+    d0 < 30 ? 'conjunction' : nearestStandardAspect(d0)
+
+  return [
+    'natal',
+    planets[label1],
+    `(${house1 ?? '?'} house)`,
+    'in',
+    zodiac[~~(a / 30) % 12],
+    keyword,
+    chartType,
+    planets[label2],
+    `(${house2 ?? '?'} house)`,
+    'in',
+    zodiac[~~(b / 30) % 12],
+    'possible meanings'
+  ].join(' ')
 }
 
 function angleDistance(a: number, b: number) {

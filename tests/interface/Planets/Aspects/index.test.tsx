@@ -9,11 +9,21 @@ import {SettingContext} from '../../../../src/SettingContext'
 const makeBodies = (positions: Record<string, number>) =>
   Object.entries(positions).map(([label, d]) => ({
     label,
-    ChartPosition: {Ecliptic: {DecimalDegrees: d}}
+    ChartPosition: {Ecliptic: {DecimalDegrees: d}},
+    House: {id: 1}
   }))
 
+const cusps = Array.from({length: 12}, (_, i) => 10 + i * 30)
+
 const celestial = {
-  horoscope: {CelestialBodies: {all: makeBodies({Sun: 0, Moon: 100})}},
+  horoscope: {
+    CelestialBodies: {all: makeBodies({Sun: 0, Moon: 100})},
+    Houses: cusps.map(
+      DecimalDegrees => ({
+        ChartPosition: {StartPosition: {Ecliptic: {DecimalDegrees}}}
+      })
+    )
+  },
   transitHoroscope: {
     CelestialBodies: {all: makeBodies({Mars: 90, Jupiter: 0.5})}
   },
@@ -62,5 +72,37 @@ describe('Planets Aspects', () => {
     expect(screen.getByText('☌')).toBeTruthy()
     expect(screen.queryByText('90')).toBeNull()
     expect(screen.queryByText(/♂/)).toBeNull()
+  })
+
+  test('aspect number links to a google search with the aspect string', () => {
+    renderAspects({
+      planets: {Sun: true, Moon: true, Mars: true, Jupiter: true}
+    })
+
+    // natal Sun (0° ♈, natal house 12) square transit Mars (90° ♋,
+    // falls into natal house 3), rounded to 90
+    const link = screen.getByText('90').closest('a')!
+    expect(link.getAttribute('href')).toBe(
+      'https://www.google.com/search?q=' +
+        encodeURIComponent(
+          'natal ☉ (12 house) in ♈︎︎ 90 transit ♂ (3 house) in ♋︎︎ possible meanings'
+        )
+    )
+  })
+
+  test('conjunction links to a google search with the conjunction string', () => {
+    renderAspects({
+      planets: {Sun: true, Moon: true, Mars: true, Jupiter: true}
+    })
+
+    // natal Sun (0°, natal house 12) conjunct transit Jupiter (0.5°,
+    // falls into natal house 12)
+    const link = screen.getByText('☌').closest('a')!
+    expect(link.getAttribute('href')).toBe(
+      'https://www.google.com/search?q=' +
+        encodeURIComponent(
+          'natal ☉ (12 house) in ♈︎︎ conjunction transit ♃ (12 house) in ♈︎︎ possible meanings'
+        )
+    )
   })
 })
